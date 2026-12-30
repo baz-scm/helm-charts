@@ -131,7 +131,7 @@ REVOKE CONNECT ON DATABASE baz, pgmq FROM PUBLIC;
 GRANT ALL PRIVILEGES ON DATABASE baz TO baz;
 GRANT CONNECT ON DATABASE baz TO baz_vector;
 ALTER ROLE baz IN DATABASE baz SET search_path = platform, code_rag, public;
-ALTER ROLE baz_vector IN DATABASE baz SET search_path = code_rag, platform, public;
+ALTER ROLE baz_vector IN DATABASE baz SET search_path = code_rag, public;
 
 ALTER DATABASE pgmq OWNER TO queue;
 REVOKE ALL ON DATABASE pgmq FROM queue_reader;
@@ -144,7 +144,6 @@ CREATE SCHEMA IF NOT EXISTS platform;
 CREATE SCHEMA IF NOT EXISTS code_rag;
 GRANT ALL PRIVILEGES ON SCHEMA platform, code_rag TO baz;
 ALTER SCHEMA code_rag OWNER TO baz_vector;
-GRANT USAGE ON SCHEMA platform TO baz_vector;
 GRANT ALL ON ALL TABLES IN SCHEMA code_rag TO baz_vector;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA code_rag TO baz_vector;
 ALTER DEFAULT PRIVILEGES FOR ROLE baz IN SCHEMA code_rag GRANT ALL ON TABLES TO baz_vector;
