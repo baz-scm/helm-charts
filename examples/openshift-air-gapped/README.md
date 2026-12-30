@@ -52,6 +52,9 @@ oc label node <node> baz_node_group=ephemeral
 
 ## 3. Prepare the database
 
+This is a one-time setup that needs a database admin: it creates the users, databases and schemas Baz connects with. Baz
+creates and updates its own tables during every install and upgrade, and never needs the admin password.
+
 Run the script as a PostgreSQL admin with `psql` 14 or later. It is safe to run again. Export `BAZ_PASSWORD`,
 `QUEUE_PASSWORD`, `QUEUE_READER_PASSWORD` and `BAZ_VECTOR_PASSWORD` first, with URL-safe values.
 
