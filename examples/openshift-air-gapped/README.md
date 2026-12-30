@@ -6,10 +6,10 @@ Written for chart **0.30.0**, tested on OpenShift **4.16.27** with PostgreSQL 16
 | File | Use |
 | --- | --- |
 | `values.example.yaml` | your settings, copy it to `values.yaml` |
-| `db-bootstrap.sql` | creates the database roles, databases and schemas |
+| `setup-database.sh` | sets up the database for Baz, just run it |
 
 Baz sends you privately: the registry address, the image list for your version, login settings and the GitLab setup steps.
-Generate encryption keys, database passwords and webhook secrets yourself, and do not send them to us.
+Generate encryption keys and webhook secrets yourself, and do not send them to us.
 
 ## Prerequisites
 
@@ -50,29 +50,22 @@ oc create namespace agent-sandbox
 oc label node <node> baz_node_group=ephemeral
 ```
 
-## 3. Prepare the database
+## 3. Set up the database
 
-This is a one-time setup that needs a database admin: it creates the users, databases and schemas Baz connects with. Baz
-creates and updates its own tables during every install and upgrade, and never needs the admin password.
-
-Run the script as a PostgreSQL admin with `psql` 14 or later. It is safe to run again. Export `BAZ_PASSWORD`,
-`QUEUE_PASSWORD`, `QUEUE_READER_PASSWORD` and `BAZ_VECTOR_PASSWORD` first, with URL-safe values.
+Run this once, from a machine with `psql` and `oc` that reaches both the database and the cluster:
 
 ```sh
-psql "$ADMIN_DB_URL" -f db-bootstrap.sql
+PGHOST=<database host> PGUSER=<admin user> ./setup-database.sh
 ```
 
-Create the Secret `baz-database` in the `baz` namespace with these keys:
+It asks for the admin password and does the rest: checks the database, creates the users, databases and schemas for Baz with
+random passwords, tests every login, and stores the connection strings in the Secret `baz-database`. There is nothing to edit,
+and it is safe to run again. `./setup-database.sh --help` lists the settings.
 
-| Key | Value |
-| --- | --- |
-| `db_connection_string` | `postgres://baz:<password>@<host>:5432/baz?sslmode=require` |
-| `db_queue_connection_string` | `postgres://queue:<password>@<host>:5432/pgmq?sslmode=require` |
-| `bazai_db_connection_string` | `postgresql+psycopg://baz_vector:<password>@<host>:5432/baz?sslmode=require` |
-| `db_queue_reader_connection_string` | `postgres://queue_reader:<password>@<host>:5432/pgmq?sslmode=require` |
+Baz creates and updates its own tables on every install and upgrade, and never needs the admin password.
 
 If the database uses a private CA, put it in a ConfigMap under `ca.pem` and set `baz-platform.postgres.caCertConfigMap` and
-`bazai.bazai.postgres.caCertConfigMap`. After changing the Secret, restart the deployments.
+`bazai.bazai.postgres.caCertConfigMap` in `values.yaml`.
 
 ## 4. Install
 
