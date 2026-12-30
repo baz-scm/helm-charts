@@ -127,6 +127,7 @@ FROM unnest(ARRAY['baz', 'pgmq']) AS d
 WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = d)
 \gexec
 
+REVOKE CONNECT ON DATABASE baz, pgmq FROM PUBLIC;
 GRANT ALL PRIVILEGES ON DATABASE baz TO baz;
 GRANT CONNECT ON DATABASE baz TO baz_vector;
 ALTER ROLE baz IN DATABASE baz SET search_path = platform, code_rag, public;
