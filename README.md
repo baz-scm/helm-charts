@@ -75,3 +75,7 @@ spec:
 ```
 
 For a deeper look at chart defaults and template structure, see [charts/private-mode/README.md](charts/private-mode/README.md).
+
+## Examples
+
+- [Baz on air-gapped OpenShift](examples/openshift-air-gapped/README.md)

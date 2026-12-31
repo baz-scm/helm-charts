@@ -1,0 +1,74 @@
+# Copy to values.yaml outside git, replace every <...>, and pass it last to helm. It holds credentials.
+# Image tags come from the chart version. Set only the registry.
+global:
+  ingressHost: <baz.apps.example.com>
+  objectStoreVolume:
+    storageClass: <ReadWriteMany storage class>
+    size: 100Gi
+
+baz-platform:
+  image:
+    repository: <registry>/baz-platform
+  reviewerName: baz
+  fss:
+    storage:
+      storageClass: <ReadWriteOnce storage class>
+  bff:
+    image:
+      repository: <registry>/bff
+    descopeBaseUrl: <login base url>
+    descopeMcpBaseUrl: <MCP login url>
+  secrets:
+    platform:
+      encryption_key: &encryptionKey <32 characters>
+      descope_project_id: &loginProject <login project id>
+      descope_management_key: &loginKey <login management key>
+      github_webhook_secret: <random string>
+      # Required even without GitHub. Generate a throwaway key: openssl genrsa 2048
+      github_app_id: "1"
+      github_app_pem: |
+        <private key, every line indented like this one>
+    bff:
+      encryption_key: *encryptionKey
+      descope_project_id: *loginProject
+      descope_management_key: *loginKey
+      gitlab_webhook_secret: <random string, also set on the GitLab webhook>
+      stripe_api_key: unset
+      stripe_webhook_secret: <another random string>
+      fixer_runtimes: '{}'
+
+mcp:
+  image:
+    repository: <registry>/mcp
+  descope:
+    wellKnownUrl: <login url>/v1/apps/<project id>/.well-known/openid-configuration
+
+sandbox-forge:
+  image:
+    repository: <registry>/sandbox-forge
+  sandbox:
+    domain: cluster.local
+
+# The chart appends /node22, /node24 and /node26.
+# With the OpenShift built-in registry, set this to <registry>/baz-fixer. See "Prerequisites" in README.md.
+fixer-sandbox:
+  image:
+    repository: <registry>/fixer
+
+bazai:
+  bazai:
+    image:
+      repository: <registry>/bazai
+    llmProviders:
+      - <anthropic, google, openai or zai>
+
+frontend:
+  image:
+    repository: <registry>/frontend
+  descopeProjectId: *loginProject
+  descopeTenantId: <login tenant id>
+  backendBaseUrl: https://<baz.apps.example.com>
+
+# Usage reports need internet access.
+onpremReporting:
+  enabled: false
