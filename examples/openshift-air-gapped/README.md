@@ -86,6 +86,54 @@ oc get routes,pvc -n baz
 
 If the install stops early, look at `oc logs -n baz baz-platform-db-migrations` first. It runs before everything else.
 
+## Connect your Prometheus
+
+Needs chart **0.31.0** or newer. `bff` serves queue metrics at `/metrics` on its cluster Service, without a login. The path has
+no Route, so it is not reachable from outside the cluster.
+
+| Metric | Shows, per `queue` label |
+| --- | --- |
+| `baz_pgmq_queue_depth` | messages waiting |
+| `baz_pgmq_inflight_messages` | messages being processed |
+| `baz_pgmq_oldest_message_age_seconds` | age of the oldest waiting message |
+
+Pick the setup you already have.
+
+**OpenShift monitoring or your own Prometheus Operator:** apply the ServiceMonitor below.
+
+- OpenShift monitoring reads it only if monitoring for user-defined projects is on (`enableUserWorkload: true` in the ConfigMap
+  `cluster-monitoring-config`). Do not turn that on if you run your own Prometheus, OpenShift does not support both.
+- Your own operator must watch the `baz` namespace. Add the labels its `serviceMonitorSelector` expects.
+
+```sh
+oc apply -f - <<'YAML'
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: baz
+  namespace: baz
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bff
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+YAML
+```
+
+**Prometheus with a config file**, running in the same cluster: add this under `scrape_configs`:
+
+```yaml
+- job_name: baz
+  static_configs:
+    - targets: ["bff.baz.svc:8080"]
+```
+
+To check it, run `max by (queue) (baz_pgmq_queue_depth)`. Every `bff` pod reports the same queues, so use `max`, not `sum`.
+A good first alert is a high `baz_pgmq_oldest_message_age_seconds`: work is arriving faster than Baz handles it, or it is stuck.
+
 ## Upgrade
 
 1. Copy the new images and chart, and back up PostgreSQL. Migrations run before the new pods start.
